@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>通勤油耗计算器</title>
+<style>
+  :root { color-scheme: light; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e4e9f0 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px;
+    color: #2d3748;
+  }
+
+  .container {
+    max-width: 680px;
+    width: 100%;
+    margin-top: 20px;
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1a202c;
+  }
+  .header .subtitle {
+    font-size: 14px;
+    color: #718096;
+    margin-top: 4px;
+  }
+
+  /* Language switcher */
+  .lang-switcher {
+    display: flex;
+    background: #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .lang-switcher button {
+    border: none;
+    background: transparent;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .lang-switcher button.active {
+    background: #f59e0b;
+    color: #fff;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1a202c;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon { font-size: 20px; }
+
+  .form-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .form-row:last-child { margin-bottom: 0; }
+  .form-group { flex: 1; display: flex; flex-direction: column; }
+  .form-group.half { flex: 0 0 calc(50% - 8px); }
+
+  .form-group label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #4a5568;
+    margin-bottom: 6px;
+  }
+
+  .input-wrapper {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input-wrapper:focus-within {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.12);
+  }
+  .input-wrapper input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #1a202c;
+    outline: none;
+    min-width: 0;
+  }
+  .input-wrapper .unit {
+    padding: 10px 14px 10px 0;
+    font-size: 13px;
+    color: #718096;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .toggle-row span {
+    font-size: 13px;
+    color: #4a5568;
+    font-weight: 500;
+  }
+  .toggle-switch {
+    position: relative;
+    width: 48px;
+    height: 28px;
+  }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: #cbd5e0;
+    border-radius: 28px;
+    transition: background 0.25s;
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 22px; height: 22px;
+    left: 3px; bottom: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.25s;
+  }
+  .toggle-switch input:checked + .toggle-slider { background: #f59e0b; }
+  .toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+  .unit-picker {
+    display: flex;
+    background: #f1f5f9;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1.5px solid #e2e8f0;
+  }
+  .unit-picker button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .unit-picker button.active {
+    background: #f59e0b;
+    color: #fff;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .result-item {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    border: 1px solid #e2e8f0;
+  }
+  .result-item .label {
+    font-size: 12px;
+    color: #718096;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .result-item .value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a202c;
+  }
+  .result-item .sub {
+    font-size: 12px;
+    color: #a0aec0;
+    margin-top: 2px;
+  }
+
+  .highlight-card {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    border-radius: 14px;
+    padding: 20px 24px;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+  .highlight-card .label {
+    font-size: 13px;
+    opacity: 0.85;
+    font-weight: 500;
+  }
+  .highlight-card .value {
+    font-size: 36px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .highlight-card .sub {
+    font-size: 12px;
+    opacity: 0.7;
+    margin-top: 4px;
+  }
+
+  .divider {
+    margin: 8px 0 16px;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .footer {
+    text-align: center;
+    font-size: 12px;
+    color: #a0aec0;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 500px) {
+    .card { padding: 20px 16px; }
+    .form-row { flex-direction: column; gap: 12px; }
+    .form-group.half { flex: 1; }
+    .results-grid { grid-template-columns: 1fr; }
+    .highlight-card .value { font-size: 28px; }
+    .result-item .value { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    <div class="lang-switcher" id="langSwitcher">
+      <button class="active" data-lang="zh">中文</button>
+      <button data-lang="en">EN</button>
+    </div>
+  </div>
+
+  <div class="header">
+    <h1 id="title">⛽ 通勤油耗计算器</h1>
+    <p class="subtitle" id="subtitle">清楚了解开车通勤到底要花多少钱</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">📋</span> <span id="sectionInput">通勤信息</span></div>
+
+    <div class="form-row">
+      <div class="form-group half">
+        <label id="labelDistance">单程距离</label>
+        <div class="input-wrapper">
+          <input type="number" id="distance" value="" min="0.1" step="0.1" placeholder="例如 15">
+          <span class="unit" id="unitDistance">公里</span>
+        </div>
+      </div>
+      <div class="form-group half">
+        <label id="labelDays">每周通勤天数</label>
+        <div class="input-wrapper">
+          <input type="number" id="daysPerWeek" value="" min="0" max="7" step="1" placeholder="例如 5">
+          <span class="unit" id="unitDays">天</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group half">
+        <label id="labelPrice">油价</label>
+        <div class="input-wrapper">
+          <input type="number" id="fuelPrice" value="" min="0.01" step="0.01" placeholder="例如 7.5">
+          <span class="unit" id="unitPrice">元/升</span>
+        </div>
+      </div>
+      <div class="form-group half">
+        <!-- spacer to keep layout -->
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <span id="labelRoundTrip">往返（双程）</span>
+      <label class="toggle-switch">
+        <input type="checkbox" id="roundTrip" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <div class="divider"></div>
+
+    <label style="font-size:13px;font-weight:500;color:#4a5568;margin-bottom:8px;display:block;" id="labelEconUnit">油耗单位</label>
+    <div class="unit-picker" id="unitPicker">
+      <button class="active" data-unit="l100km">L / 100km</button>
+      <button data-unit="kmpl">km / L</button>
+    </div>
+
+    <div class="form-row" style="margin-top:16px;">
+      <div class="form-group">
+        <label id="efficiencyLabel">百公里油耗</label>
+        <div class="input-wrapper">
+          <input type="number" id="fuelEfficiency" value="" min="0.1" step="0.1" placeholder="例如 8">
+          <span class="unit" id="efficiencyUnit">L / 100km</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">💰</span> <span id="sectionResult">费用明细</span></div>
+
+    <div class="highlight-card">
+      <div class="label" id="labelMonthlyCost">预计每月通勤油费</div>
+      <div class="value" id="monthlyCost">—</div>
+      <div class="sub" id="monthlyDetail">—</div>
+    </div>
+
+    <div class="results-grid">
+      <div class="result-item">
+        <div class="label" id="labelDaily">📅 每天</div>
+        <div class="value" id="dailyCost">—</div>
+        <div class="sub" id="dailyConsumption">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label" id="labelWeekly">📆 每周</div>
+        <div class="value" id="weeklyCost">—</div>
+        <div class="sub" id="weeklyConsumption">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label" id="labelYearly">📊 每年</div>
+        <div class="value" id="yearlyCost">—</div>
+        <div class="sub" id="yearlyConsumption">—</div>
+      </div>
+      <div class="result-item">
+        <div class="label" id="labelYearlyFuel">⛽ 每年消耗</div>
+        <div class="value" id="yearlyFuel">—</div>
+        <div class="sub" id="labelLiters">升汽油</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer" id="footer">数据仅供参考 · 实际油耗因路况、驾驶习惯等因素而异</div>
+</div>
+
+<script>
+(function() {
+  const $ = (id) => document.getElementById(id);
+
+  const distanceEl = $('distance');
+  const daysEl = $('daysPerWeek');
+  const fuelPriceEl = $('fuelPrice');
+  const roundTripEl = $('roundTrip');
+  const efficiencyEl = $('fuelEfficiency');
+  const unitPicker = $('unitPicker');
+  const efficiencyLabel = $('efficiencyLabel');
+  const efficiencyUnitEl = $('efficiencyUnit');
+  const langSwitcher = $('langSwitcher');
+
+  let efficiencyUnit = 'l100km';
+  let lang = 'zh';
+
+  const t = {
+    zh: {
+      title: '⛽ 通勤油耗计算器',
+      subtitle: '清楚了解开车通勤到底要花多少钱',
+      sectionInput: '通勤信息',
+      sectionResult: '费用明细',
+      labelDistance: '单程距离',
+      unitDistance: '公里',
+      labelDays: '每周通勤天数',
+      unitDays: '天',
+      labelPrice: '油价',
+      unitPrice: '元/升',
+      labelRoundTrip: '往返（双程）',
+      labelEconUnit: '油耗单位',
+      efficiencyLabel_l100km: '百公里油耗',
+      efficiencyUnit_l100km: 'L / 100km',
+      efficiencyLabel_kmpl: '每升可跑距离',
+      efficiencyUnit_kmpl: 'km / L',
+      labelMonthlyCost: '预计每月通勤油费',
+      labelDaily: '📅 每天',
+      labelWeekly: '📆 每周',
+      labelYearly: '📊 每年',
+      labelYearlyFuel: '⛽ 每年消耗',
+      labelLiters: '升汽油',
+      consumption: '消耗',
+      monthlyDetail: (fuel, days) => '每月消耗 ' + fuel + ' · 每周 ' + days + ' 天通勤',
+      yearlyDetail: '按全年 52 周计算',
+      footer: '数据仅供参考 · 实际油耗因路况、驾驶习惯等因素而异',
+    },
+    en: {
+      title: '⛽ Commute Gas Calculator',
+      subtitle: 'See exactly how much your commute really costs',
+      sectionInput: 'Commute Info',
+      sectionResult: 'Cost Breakdown',
+      labelDistance: 'One-way Distance',
+      unitDistance: 'km',
+      labelDays: 'Commute Days / Week',
+      unitDays: 'days',
+      labelPrice: 'Fuel Price',
+      unitPrice: '$ / L',
+      labelRoundTrip: 'Round Trip',
+      labelEconUnit: 'Fuel Economy Unit',
+      efficiencyLabel_l100km: 'Fuel Consumption',
+      efficiencyUnit_l100km: 'L / 100km',
+      efficiencyLabel_kmpl: 'Distance per Liter',
+      efficiencyUnit_kmpl: 'km / L',
+      labelMonthlyCost: 'Estimated Monthly Cost',
+      labelDaily: '📅 Daily',
+      labelWeekly: '📆 Weekly',
+      labelYearly: '📊 Yearly',
+      labelYearlyFuel: '⛽ Yearly Fuel',
+      labelLiters: 'liters',
+      consumption: 'consumes',
+      monthlyDetail: (fuel, days) => 'Monthly: ' + fuel + ' · ' + days + ' days/week commute',
+      yearlyDetail: 'Based on 52 weeks/year',
+      footer: 'For reference only · Actual costs vary with driving conditions',
+    }
+  };
+
+  const STORAGE_KEY = 'gas-calc-prefs';
+
+  function translate(key, ...args) {
+    const dict = t[lang];
+    const val = dict[key];
+    if (typeof val === 'function') return val(...args);
+    return val !== undefined ? val : key;
+  }
+
+  function applyLanguage() {
+    document.title = translate('title');
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    $('title').textContent = translate('title');
+    $('subtitle').textContent = translate('subtitle');
+    $('sectionInput').textContent = translate('sectionInput');
+    $('sectionResult').textContent = translate('sectionResult');
+    $('labelDistance').textContent = translate('labelDistance');
+    $('unitDistance').textContent = translate('unitDistance');
+    $('labelDays').textContent = translate('labelDays');
+    $('unitDays').textContent = translate('unitDays');
+    $('labelPrice').textContent = translate('labelPrice');
+    $('unitPrice').textContent = translate('unitPrice');
+    $('labelRoundTrip').textContent = translate('labelRoundTrip');
+    $('labelEconUnit').textContent = translate('labelEconUnit');
+    $('labelMonthlyCost').textContent = translate('labelMonthlyCost');
+    $('labelDaily').textContent = translate('labelDaily');
+    $('labelWeekly').textContent = translate('labelWeekly');
+    $('labelYearly').textContent = translate('labelYearly');
+    $('labelYearlyFuel').textContent = translate('labelYearlyFuel');
+    $('labelLiters').textContent = translate('labelLiters');
+    $('footer').textContent = translate('footer');
+
+    // Update efficiency labels based on current unit
+    efficiencyLabel.textContent = translate('efficiencyLabel_' + efficiencyUnit);
+    efficiencyUnitEl.textContent = translate('efficiencyUnit_' + efficiencyUnit);
+
+    // Update lang buttons
+    const buttons = langSwitcher.querySelectorAll('button');
+    buttons.forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+
+    // Recalculate to update currency symbols and text
+    calculate();
+  }
+
+  function setUnit(unit) {
+    efficiencyUnit = unit;
+    const buttons = unitPicker.querySelectorAll('button');
+    buttons.forEach(b => {
+      b.classList.toggle('active', b.dataset.unit === unit);
+    });
+    efficiencyLabel.textContent = translate('efficiencyLabel_' + unit);
+    efficiencyUnitEl.textContent = translate('efficiencyUnit_' + unit);
+  }
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p.distance !== undefined) distanceEl.value = p.distance;
+        if (p.daysPerWeek !== undefined) daysEl.value = p.daysPerWeek;
+        if (p.fuelPrice !== undefined) fuelPriceEl.value = p.fuelPrice;
+        if (p.roundTrip !== undefined) roundTripEl.checked = p.roundTrip;
+        if (p.fuelEfficiency !== undefined) efficiencyEl.value = p.fuelEfficiency;
+        if (p.efficiencyUnit) setUnit(p.efficiencyUnit);
+        if (p.lang) { lang = p.lang; }
+      }
+    } catch(e) {}
+  }
+
+  function savePrefs() {
+    const p = {
+      distance: distanceEl.value,
+      daysPerWeek: daysEl.value,
+      fuelPrice: fuelPriceEl.value,
+      roundTrip: roundTripEl.checked,
+      fuelEfficiency: efficiencyEl.value,
+      efficiencyUnit: efficiencyUnit,
+      lang: lang,
+    };
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch(e) {}
+  }
+
+  langSwitcher.addEventListener('click', (e) => {
+    if (e.target.tagName === 'BUTTON') {
+      lang = e.target.dataset.lang;
+      applyLanguage();
+      savePrefs();
+    }
+  });
+
+  unitPicker.addEventListener('click', (e) => {
+    if (e.target.tagName === 'BUTTON') {
+      setUnit(e.target.dataset.unit);
+      savePrefs();
+      calculate();
+    }
+  });
+
+  function calculate() {
+    const distance = parseFloat(distanceEl.value) || 0;
+    const daysPerWeek = parseInt(daysEl.value) || 0;
+    const fuelPrice = parseFloat(fuelPriceEl.value) || 0;
+    const roundTrip = roundTripEl.checked;
+    const efficiency = parseFloat(efficiencyEl.value) || 0;
+
+    if (distance <= 0 || daysPerWeek <= 0 || fuelPrice <= 0 || efficiency <= 0) {
+      clearResults();
+      return;
+    }
+
+    const dailyDistance = roundTrip ? distance * 2 : distance;
+
+    let dailyFuel;
+    if (efficiencyUnit === 'l100km') {
+      dailyFuel = (dailyDistance / 100) * efficiency;
+    } else {
+      dailyFuel = dailyDistance / efficiency;
+    }
+
+    const dailyCost = dailyFuel * fuelPrice;
+    const weeklyFuel = dailyFuel * daysPerWeek;
+    const weeklyCost = dailyCost * daysPerWeek;
+    const monthlyFuel = weeklyFuel * (52 / 12);
+    const monthlyCost = weeklyCost * (52 / 12);
+    const yearlyFuel = weeklyFuel * 52;
+    const yearlyCost = weeklyCost * 52;
+
+    const symbol = lang === 'zh' ? '¥' : '$';
+    const money = (v) => symbol + v.toFixed(2);
+    const fuel = (v) => v.toFixed(2) + ' L';
+
+    $('dailyCost').textContent = money(dailyCost);
+    $('dailyConsumption').textContent = translate('consumption') + ' ' + fuel(dailyFuel);
+    $('weeklyCost').textContent = money(weeklyCost);
+    $('weeklyConsumption').textContent = translate('consumption') + ' ' + fuel(weeklyFuel);
+    $('monthlyCost').textContent = money(monthlyCost);
+    $('monthlyDetail').textContent = translate('monthlyDetail', fuel(monthlyFuel), daysPerWeek);
+    $('yearlyCost').textContent = money(yearlyCost);
+    $('yearlyConsumption').textContent = translate('yearlyDetail');
+    $('yearlyFuel').textContent = fuel(yearlyFuel);
+  }
+
+  function clearResults() {
+    $('dailyCost').textContent = '—';
+    $('dailyConsumption').textContent = '—';
+    $('weeklyCost').textContent = '—';
+    $('weeklyConsumption').textContent = '—';
+    $('monthlyCost').textContent = '—';
+    $('monthlyDetail').textContent = '—';
+    $('yearlyCost').textContent = '—';
+    $('yearlyConsumption').textContent = '—';
+    $('yearlyFuel').textContent = '—';
+  }
+
+  const inputs = [distanceEl, daysEl, fuelPriceEl, efficiencyEl];
+  inputs.forEach(el => {
+    el.addEventListener('input', () => { calculate(); savePrefs(); });
+    el.addEventListener('wheel', (e) => { e.preventDefault(); });
+  });
+  roundTripEl.addEventListener('change', () => { calculate(); savePrefs(); });
+
+  loadPrefs();
+  applyLanguage();
+})();
+</script>
+</body>
+</html>
